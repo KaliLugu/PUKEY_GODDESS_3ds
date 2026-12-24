@@ -30,6 +30,12 @@ The game follows the console's language, and uses English for any language it do
 
 The other commands are listed at the top of the `Makefile`. Needed: devkitPro (devkitARM, libctru, citro2d), `g++`, Python 3, `ffmpeg` and Rust nightly. `make cia` also uses `git` and `cmake`, and downloads the source of makerom and bannertool the first time. The site has its own list in [site/README.md](site/README.md).
 
+## Releases
+
+Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`, `docs: ...`), checked by CI, and pull requests are squash merged. On `master`, release-please keeps a release pull request up to date: it raises `version.txt` and writes `CHANGELOG.md`. Merging it creates the `vX.Y.Z` tag and the GitHub release, with the `.3dsx` and the `.cia` attached.
+
+Before 1.0, `feat` raises the middle number and `fix` the last one.
+
 ## Folders
 
 | Folder | Content |

@@ -141,7 +141,8 @@ $(APP): $(APP:.3dsx=.elf) $(ICON) $(BUILD)/icon.choice
 # makerom stays at 0.18.4: 0.19.0 loses the middle number of the version.
 # To use installed ones: make cia MAKEROM=makerom BANNERTOOL=bannertool
 
-VERSION    := 0.4.0
+# Raised by release-please (README.md, section Releases).
+VERSION    := $(shell cat version.txt)
 CIA        := $(APP:.3dsx=.cia)
 CIA_TOOLS  := $(BUILD)/cia-tools
 MAKEROM    ?= $(CIA_TOOLS)/Project_CTR/makerom/bin/makerom

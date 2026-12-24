@@ -218,7 +218,7 @@ The logic emits events (`GlassRevealed`, `AlcoholChanged`...) that the display p
 
 ### The two formats
 
-`make 3ds` gives a `.3dsx` for the Homebrew Launcher, `make cia` a `.cia` for the HOME Menu, from the same executable. Both read `sdmc:/3ds/pukey-3ds/`. The `.cia` has no RomFS. Its title ID, `000400000F9A3D00`, must never change: the console would see another application. Raise `VERSION` in the `Makefile` for each release.
+`make 3ds` gives a `.3dsx` for the Homebrew Launcher, `make cia` a `.cia` for the HOME Menu, from the same executable. Both read `sdmc:/3ds/pukey-3ds/`. The `.cia` has no RomFS. Its title ID, `000400000F9A3D00`, must never change: the console would see another application. The version comes from `version.txt`, raised by release-please (see `README.md`, section Releases).
 
 ### The player's steps
 
