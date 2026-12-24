@@ -1,0 +1,38 @@
+# PLACEHOLDER VALUES, invented for the project. None comes from the game.
+# To be replaced with the values noted while playing (docs/DESIGN.md, section 8).
+
+setting glasses            4
+setting player_max_alcohol 100
+setting fam_max_alcohol    100
+setting bust_at_max        1    # 1: lost at 100; 0: lost at 101
+setting cool_off           5
+setting start_tp           2
+setting max_tp             9
+setting start_cards        2
+setting draw_per_turn      1
+setting max_hand           5
+setting card_level         1
+setting coins              1    # survival coin flips per battle
+setting coin_win_chance    50
+setting double_bust_wins   0
+setting rule_every         3
+setting fam_sight          30
+
+#     id   name          alcohol  tp  copies
+drink 010  Hellmouth     15       1   4
+drink 020  Hellquila     30       2   3
+drink 030  Water         -15      0   3
+drink 040  Hellspiritus  50       4   1
+drink 080  Satavodka     40       3   2
+
+# intoxication: needed for each level of the card. values: also one per level.
+# reveal_glass:  % chance to see a second glass
+# extra_pick: extra glasses, then % chance to take only half
+# lower_alcohol: alcohol removed, then limit reduction
+#    id   name      cost  intoxication  effect         values
+card 010  Check     1     0 20 40 60    reveal_glass   0 25 50 75
+card 020  Twohand   2     0 20 40 60    extra_pick     1 1 1 1   0 20 30 40
+card 030  Cooldown  2     0 20 40 60    lower_alcohol  15 20 25 30   3 2 1 1
+
+#    id   name    effect   turns
+rule 001  ZeroTP  zero_tp  2

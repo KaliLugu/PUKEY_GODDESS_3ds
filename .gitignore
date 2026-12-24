@@ -1,0 +1,23 @@
+# Assets from the game: never commit or distribute them
+/extracted/
+/converted/
+/sdcard/
+*.pak
+*.ucas
+*.utoc
+*.uasset
+*.ubulk
+*.usmap
+
+# Settings of this PC
+/local.mk
+
+# Build
+/build/
+*.3dsx
+*.elf
+*.smdh
+__pycache__/
+
+# FUSE leftovers (file deleted while still open)
+.fuse_hidden*

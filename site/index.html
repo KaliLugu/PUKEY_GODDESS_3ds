@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pukey 3DS: make your assets folder</title>
+<meta name="description" content="Converts your copy of PUKEY GODDESS SHOT TRICK for the unofficial 3DS port, right in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Make your assets folder</h1>
+    <p>This page makes the <b>assets</b> folder needed by the unofficial 3DS port of <cite>PUKEY GODDESS SHOT TRICK</cite> from
+      <strong>your copy of the game</strong>, installed on this PC. Nothing to install, and your files stay on your PC:
+      the conversion runs in your browser.</p>
+  </header>
+
+  <section id="choose">
+    <h2>1. Open the game's folder</h2>
+    <p>In Steam: right-click the game, <b>Manage</b>, <b>Browse local files</b>. Then open
+      <b>PUKEY_GODDESS_SHOT_TRICK</b>, <b>Content</b>, and <b>Paks</b>.</p>
+
+    <h2>2. Give its files to this page</h2>
+    <div id="drop">
+      <p>Drop the <b>Paks</b> folder here, or the files inside it</p>
+      <div class="buttons">
+        <button type="button" id="files-button">Choose the files</button>
+        <button type="button" id="folder-button" class="plain">Choose the folder</button>
+      </div>
+      <input type="file" id="files" multiple hidden>
+      <input type="file" id="folder" webkitdirectory hidden>
+    </div>
+    <ul id="expected" aria-live="polite"></ul>
+    <p class="note">"Choose the folder" may show a message about "uploading" files:
+      that is the browser's usual wording, nothing leaves your PC.</p>
+  </section>
+
+  <section id="work" hidden>
+    <h2 id="work-title">Converting</h2>
+    <progress id="bar" max="1" value="0" aria-labelledby="work-title"></progress>
+    <p id="status" aria-live="polite"></p>
+    <p class="note">Keep this tab open. It takes from one to a few minutes depending on your PC.</p>
+  </section>
+
+  <section id="done" hidden>
+    <h2>3. Copy the result to your SD card</h2>
+    <p><a id="download" class="button" download="pukey-3ds-assets.zip">Download the zip</a></p>
+    <ol>
+      <li>Open the zip: it contains a single folder, <b>3ds</b>.</li>
+      <li>Copy this <b>3ds</b> folder to the root of your console's SD card. If it already exists, accept the merge.</li>
+      <li>If you have not installed the port yet, get it from the project's <b>GitHub releases</b>: this zip only contains the assets.</li>
+      <li>Put the card back and start <b>Pukey 3DS</b>.</li>
+    </ol>
+    <p>The game follows your console's language: English, French or Spanish, and English for any other.</p>
+    <p>To replace older assets, first delete <b>3ds/pukey-3ds/assets</b> on the card. Your progress,
+      <b>save.txt</b>, is next to it and is not touched.</p>
+    <p class="note">This zip contains images and texts from the game: it is for you only, do not share it.</p>
+  </section>
+
+  <section id="error" hidden role="alert">
+    <h2>The conversion stopped</h2>
+    <p id="message"></p>
+    <details><summary>Technical details</summary><pre id="detail"></pre></details>
+    <p><button type="button" id="restart">Start again</button></p>
+  </section>
+
+  <footer>
+    <p>You need a <b>New 3DS</b> that can already run homebrew. Fan project, not affiliated with the game's studio. This site
+      contains nothing from the game. <a href="LICENSES.txt">Software used and licenses</a></p>
+  </footer>
+</main>
+<noscript><p class="note">This page needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

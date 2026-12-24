@@ -1,0 +1,8 @@
+{
+  "name": "pukey-3ds-site",
+  "private": true,
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "pyodide": "314.0.8"
+  }
+}

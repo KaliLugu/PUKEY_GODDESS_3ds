@@ -1,0 +1,26 @@
+# PLACEHOLDER VALUES, invented for the project. None comes from the game.
+#       win  per_round  defeat  souls_per_win
+rewards 50        10          10       3
+
+#      exp  limit  start_cards  max_hand
+level 0    100    2            5
+level 80   105    2            5
+level 100  110    3            6
+level 120  120    3            6
+
+#      level  fam_limit
+round 1       60
+round 1       80
+round 1       100
+round 2       130
+round 2       160
+
+#    id          price  effect            value  soul to swallow first
+soul CARDS_2     50     card_level        2
+soul CARDS_3     70     card_level        3      CARDS_2
+soul CARDS_4     90     card_level        4      CARDS_3
+soul STRENGTH_1  50     max_alcohol       15
+soul STRENGTH_2  50     max_alcohol       15
+soul DRINK       30     next_max_alcohol  20
+soul PURSE       30     next_coins        2
+soul HAND        30     next_cards        1      10

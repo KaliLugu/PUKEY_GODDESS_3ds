@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 128" width="256" height="128">
+  <!-- HOME Menu banner: entirely original, no element of the game. After a change: make cia/banner.png -->
+  <defs>
+    <linearGradient id="shot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff86b4"/><stop offset="1" stop-color="#d93a80"/></linearGradient>
+  </defs>
+  <rect x="6" y="14" width="244" height="100" rx="16" fill="#2a1230" stroke="#f7c64f" stroke-width="3"/>
+  <g transform="translate(14 18) scale(1.9)">
+    <g transform="rotate(12 24 26)">
+      <path d="M11 12H37L33.2 41.5Q33 43 31.5 43H16.5Q15 43 14.8 41.5Z" fill="#fff" fill-opacity=".2"/>
+      <path d="M12.6 19Q18 16.5 24 19T35.4 19L33 37H15Z" fill="url(#shot)"/>
+      <path d="M15 37H33L32.4 41.5Q32.2 43 31 43H17Q15.8 43 15.6 41.5Z" fill="#fbe9f4"/>
+      <path d="M17 22L18.6 34" stroke="#fff" stroke-opacity=".75" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M11 12H37L33.2 41.5Q33 43 31.5 43H16.5Q15 43 14.8 41.5Z" fill="none" stroke="#f7c64f" stroke-width="2.6" stroke-linejoin="round"/>
+    </g>
+    <path d="M41 23Q45 28.500 45 30.800A4 4 0 0 1 37 30.800Q37 28.500 41 23Z" fill="#ff86b4"/>
+  </g>
+  <g font-family="Noto Sans, sans-serif" font-weight="900" text-anchor="middle">
+    <text x="172" y="64" font-size="40" fill="#ff86b4">PUKEY</text>
+    <text x="172" y="98" font-size="32" fill="#f7c64f">3DS</text>
+  </g>
+</svg>

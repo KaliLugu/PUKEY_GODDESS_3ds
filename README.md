@@ -1,0 +1,51 @@
+# Pukey 3DS
+
+Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Spanish. Fan project, not affiliated with the game's studio.
+
+**No game asset is provided**, except the icon: each player converts their own copy of the game.
+
+## Play
+
+1. Get the port from the GitHub releases:
+   - `pukey-3ds.3dsx`, for the Homebrew Launcher: copy it to `3ds/pukey-3ds/` on the SD card;
+   - or `pukey-3ds.cia`, for the HOME Menu: install it with a tool such as FBI, on a console with custom firmware.
+2. Make the `assets` folder from your copy of the game, with the conversion site or with `make convert GAME=/path/to/the/game` (result in `build/game-assets/`).
+3. Put it on the SD card, as `3ds/pukey-3ds/assets/`.
+4. Start **Pukey 3DS**.
+
+Both versions share the same assets and the same save.
+
+The game follows the console's language, and uses English for any language it does not have.
+
+## Develop
+
+| Command | Effect |
+|---|---|
+| `make 3ds` | builds `build/pukey-3ds.3dsx` |
+| `make cia` | builds `build/pukey-3ds.cia` |
+| `make test` | runs the tests on PC |
+| `make play` | starts a battle in the terminal |
+| `make azahar` | installs the port in Azahar and starts it |
+| `make site` | makes the conversion site, which only makes the `assets` folder |
+
+The other commands are listed at the top of the `Makefile`. Needed: devkitPro (devkitARM, libctru, citro2d), `g++`, Python 3, `ffmpeg` and Rust nightly. `make cia` also uses `git` and `cmake`, and downloads the source of makerom and bannertool the first time. The site has its own list in [site/README.md](site/README.md).
+
+## Folders
+
+| Folder | Content |
+|---|---|
+| `src/` | the game: `core/` (rules), `platform/` (3DS), `ui/` (screens), `shaders/` |
+| `converter/` | converts a copy of the game for the SD card |
+| `site/` | the same conversion, in a browser |
+| `tools/` | PC tools used by the build and the converter |
+| `data/` | placeholder tables for development |
+| `icon/` | icon of the port |
+| `cia/` | description, banner and jingle of the `.cia` (all original) |
+| `tests/` | tests of the rules |
+| `docs/` | [design document](docs/DESIGN.md) |
+
+## License
+
+Copyright (C) 2026 Adrien Besnier. The code is under the [GNU GPL, version 3](LICENSE) or later. The parts written by others keep their own license, listed in [site/LICENSES.txt](site/LICENSES.txt).
+
+This license does not cover *PUKEY GODDESS SHOT TRICK*, which belongs to its rights holders: neither the glass shown in `icon/icon-game.png`, nor the assets that you convert from your copy, which you must not distribute.

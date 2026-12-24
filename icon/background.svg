@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Original background of icon-game.png: bar shelves and pink neon. No element of the game. -->
+  <defs>
+    <radialGradient id="n" cx=".5" cy=".48" r=".6"><stop offset="0" stop-color="#ff4f9a"/><stop offset=".45" stop-color="#8f2468"/><stop offset="1" stop-color="#1c0b20"/></radialGradient>
+  </defs>
+  <rect width="48" height="48" fill="url(#n)"/>
+  <g fill="#160818" fill-opacity=".72">
+    <path d="M3 17V8l1.500-2V2h3v4L9 8v9ZM39 17V8l1.500-2V2h3v4L45 8v9Z"/>
+    <path d="M2 35V25l2-2v-3h3v3l2 2v10ZM39 35V25l2-2v-3h3v3l2 2v10Z"/>
+  </g>
+  <path d="M0 17h48v2H0ZM0 35h48v2H0Z" fill="#2a1016"/><path d="M0 17h48M0 35h48" stroke="#e9a94a" stroke-width=".9"/>
+  <rect x="0" y="42" width="48" height="6" fill="#3a1620"/><path d="M0 42h48" stroke="#e9a94a" stroke-width="1"/>
+</svg>

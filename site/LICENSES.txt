@@ -1,0 +1,15 @@
+This site contains no file from the game PUKEY GODDESS SHOT TRICK.
+
+The site and the converter are part of pukey-3ds, by Adrien Besnier: GPL v3 or later.
+
+Software used:
+
+- tex3ds, by Michael Theall: GPL v3. Reduced and modified version (ImageMagick and threads removed).
+  Source code: sources/tex3ds.tar.gz, on this site. Original: https://github.com/devkitPro/tex3ds
+- rg_etc1, by Rich Geldreich (in tex3ds): zlib license
+- stb_image, by Sean Barrett (in tex3ds): public domain
+- ffmpeg, built by ffmpeg.wasm (@ffmpeg/core 0.12.10): GPL v2 or later.
+  Source code: https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10
+- Pyodide 314.0.8: MPL 2.0. Source code: https://github.com/pyodide/pyodide
+- oozextract: MIT. https://github.com/lvlvllvlvllvlvl/oozextract
+- bcdec_rs: MIT. https://github.com/ScanMountGoat/image_dds

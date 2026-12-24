@@ -1,0 +1,14 @@
+[package]
+name = "decode_web"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bcdec_rs = "0.2"
+oozextract = "0.5"
+
+[profile.release]
+panic = "abort"
