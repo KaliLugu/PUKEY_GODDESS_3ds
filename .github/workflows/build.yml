@@ -1,0 +1,47 @@
+# Builds the .3dsx and the .cia, and runs the tests. Called by ci.yml and release.yml.
+name: Build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      # git before checkout: otherwise checkout downloads an archive, and make cia needs git anyway.
+      - name: Install host tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git g++ make cmake xxd
+
+      - uses: actions/checkout@v4
+
+      - name: Tests (PC)
+        run: make test
+
+      - name: Build .3dsx
+        run: make 3ds
+
+      # makerom and bannertool are built from source at commits fixed in the Makefile.
+      - uses: actions/cache@v4
+        with:
+          path: build/cia-tools
+          key: cia-tools-${{ hashFiles('Makefile') }}
+
+      # Keeps the committed banner.png: no need for rsvg-convert.
+      - name: Build .cia
+        run: |
+          touch cia/banner.png
+          make cia
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pukey-3ds
+          path: |
+            build/pukey-3ds.3dsx
+            build/pukey-3ds.cia
+          if-no-files-found: error
