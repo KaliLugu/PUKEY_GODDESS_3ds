@@ -1,6 +1,7 @@
 #include "ui/battle_screen.hpp"
 #include "ui/draw.hpp"
 #include "ui/room_screen.hpp"
+#include "platform/audio.hpp"
 #include "platform/language.hpp"
 #include "platform/save.hpp"
 
@@ -32,6 +33,7 @@ static void drawTitle(const Assets& assets, float time, float eye, bool top) {
     } else {
         drawText(tr(Str::TitlePlay), 160, 92, 0.8f, kGold, C2D_AlignCenter);
         drawText(tr(Str::Quit), 160, 128, 0.6f, kGrey, C2D_AlignCenter);
+        if (assets.silent()) drawText(tr(Str::NoDsp), 160, 160, 0.45f, kGold, C2D_AlignCenter, 300);
         drawText(tr(Str::Unofficial), 160, 214, 0.45f, kGrey, C2D_AlignCenter);
     }
 }
@@ -105,6 +107,7 @@ int main() {
     C3D_RenderTarget* bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 
     const bool cStick = R_SUCCEEDED(irrstInit()); // missing on older 3DS models
+    audio::init(); // before the assets: without sound, the effects are not loaded
 
     {
         std::unique_ptr<Assets> assets;
@@ -145,7 +148,10 @@ int main() {
                 if (in.down & KEY_A) loadAssets();
             } else if (title) {
                 titleTime += dt;
-                if ((in.down & KEY_A) || in.touched) title = false;
+                if ((in.down & KEY_A) || in.touched) {
+                    title = false;
+                    assets->play("confirm");
+                }
 #ifdef AUTOTEST
                 if (in.step == 'T') title = false;
 #endif
@@ -172,6 +178,9 @@ int main() {
                     battle = std::make_unique<BattleScreen>(*assets, progress->battleSettings(assets->content().settings), svcGetSystemTick());
                 }
             }
+
+            // Music of the current screen. The bar's plays before and after the battles.
+            if (assets) assets->music(title ? "title" : battle ? battle->music() : room ? "bar" : "");
 
             const float slider = osGet3DSliderState();
             C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -206,6 +215,7 @@ int main() {
         }
     }
 
+    audio::exit(); // after the assets, which free their sounds
     if (cStick) irrstExit();
     exitText();
     C2D_Fini();

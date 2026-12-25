@@ -2,7 +2,9 @@
 #include "../src/core/manifest.hpp"
 #include "../src/core/progress.hpp"
 #include "../src/core/strings.hpp"
+#include "../src/core/wav.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -269,6 +271,53 @@ static void testManifest() {
     CHECK(m.size() == 2);
 }
 
+static std::string le(uint32_t value, int bytes) {
+    std::string s;
+    for (int i = 0; i < bytes; ++i) s += static_cast<char>(value >> (8 * i) & 0xFF);
+    return s;
+}
+
+// A .wav file: RIFF header, then the chunks as given.
+static std::string wavFile(const std::string& chunks) { return "RIFF" + le(4 + chunks.size(), 4) + "WAVE" + chunks; }
+static std::string chunk(const char* id, const std::string& data) { return id + le(data.size(), 4) + data; }
+
+static void testWav() {
+    // IMA ADPCM, mono, 8-byte blocks: first sample 0, step 0, then the codes 7 0 F 8 0 0 0 0 (low half first).
+    const std::string fmt = le(0x11, 2) + le(1, 2) + le(32000, 4) + le(16000, 4) + le(8, 2) + le(4, 2) + le(2, 2) + le(9, 2);
+    const std::string block = std::string("\0\0\0\0", 4) + std::string("\x07\x8F\0\0", 4);
+    const std::string adpcm = wavFile(chunk("fmt ", fmt) + chunk("LIST", "abcd") + chunk("fact", le(9, 4)) + chunk("data", block));
+    const auto* data = reinterpret_cast<const uint8_t*>(adpcm.data());
+    Wav w;
+    CHECK(parseWav(data, adpcm.size(), adpcm.size(), w));
+    CHECK(w.adpcm && w.channels == 1 && w.rate == 32000 && w.blockBytes == 8 && w.blockFrames == 9 && w.frames == 9);
+    int16_t out[9] = {};
+    decodeWav(w, data, out);
+    const int16_t expected[9] = {0, 11, 13, -12, -15, -12, -9, -7, -5};
+    CHECK(std::equal(out, out + 9, expected));
+    // Header only, as for the music: the samples come later.
+    CHECK(parseWav(data, w.dataOffset, adpcm.size(), w) && w.frames == 9);
+    // fact shorter than the blocks: the padding is not played.
+    const std::string shorter = wavFile(chunk("fmt ", fmt) + chunk("fact", le(5, 4)) + chunk("data", block));
+    CHECK(parseWav(reinterpret_cast<const uint8_t*>(shorter.data()), shorter.size(), shorter.size(), w) && w.frames == 5);
+
+    // 16-bit PCM, stereo, 2 frames.
+    const std::string pcmFmt = le(1, 2) + le(2, 2) + le(44100, 4) + le(176400, 4) + le(4, 2) + le(16, 2);
+    const std::string pcm = wavFile(chunk("fmt ", pcmFmt) + chunk("data", le(1000, 2) + le(0x10000 - 1000, 2) + le(0x8000, 2) + le(0x7FFF, 2)));
+    data = reinterpret_cast<const uint8_t*>(pcm.data());
+    CHECK(parseWav(data, pcm.size(), pcm.size(), w) && !w.adpcm && w.channels == 2 && w.frames == 2);
+    int16_t stereo[4] = {};
+    decodeWav(w, data, stereo);
+    CHECK(stereo[0] == 1000 && stereo[1] == -1000 && stereo[2] == -32768 && stereo[3] == 32767);
+
+    // Refused: not a .wav, 8 bits, a block that does not split into groups of 8 samples, cut before the samples.
+    CHECK(!parseWav(reinterpret_cast<const uint8_t*>("RIFX0000WAVE"), 12, 12, w));
+    const std::string bits8 = wavFile(chunk("fmt ", le(1, 2) + le(1, 2) + le(8000, 4) + le(8000, 4) + le(1, 2) + le(8, 2)) + chunk("data", "ab"));
+    CHECK(!parseWav(reinterpret_cast<const uint8_t*>(bits8.data()), bits8.size(), bits8.size(), w));
+    const std::string odd = wavFile(chunk("fmt ", le(0x11, 2) + le(1, 2) + le(32000, 4) + le(16000, 4) + le(7, 2) + le(4, 2)) + chunk("data", block));
+    CHECK(!parseWav(reinterpret_cast<const uint8_t*>(odd.data()), odd.size(), odd.size(), w));
+    CHECK(!parseWav(reinterpret_cast<const uint8_t*>(adpcm.data()), 30, adpcm.size(), w));
+}
+
 // Random games with the real tables: no inconsistent state, and always an end.
 static void testRandomBattles(const std::string& text) {
     Content c;
@@ -338,6 +387,7 @@ int main(int argc, char** argv) {
     testBartenderAvoidsKnownDeath();
     testParser(text.str());
     testManifest();
+    testWav();
     testStrings();
     testRandomBattles(text.str());
     std::cout << (failures ? "FAILED" : "OK") << "\n";

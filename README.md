@@ -15,6 +15,8 @@ Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Sp
 
 Both versions share the same assets and the same save.
 
+For sound, the console needs its DSP firmware, `sdmc:/3ds/dspfirm.cdc`. If the title screen says there is no sound, dump it from the Rosalina menu: Miscellaneous options, Dump DSP firmware.
+
 The game follows the console's language, and uses English for any language it does not have.
 
 ## Develop
@@ -48,7 +50,7 @@ Before 1.0, `feat` raises the middle number and `fix` the last one.
 | `icon/` | icon of the port |
 | `cia/` | description, banner and jingle of the `.cia` (all original) |
 | `tests/` | tests of the rules |
-| `docs/` | [design document](docs/DESIGN.md) |
+| `docs/` | [design document](docs/DESIGN.md), [the game's videos](docs/VIDEOS.md) |
 
 ## License
 

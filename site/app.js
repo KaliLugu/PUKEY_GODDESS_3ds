@@ -5,7 +5,7 @@ const TOOLS = {
   ffmpeg: 'lib/ffmpeg-core.wasm', decode: 'tools/decode.wasm', tex3ds: 'tools/tex3ds.wasm',
   decor: 'tools/decor.wasm', room: 'tools/room.wasm', manifest: 'tools/manifest.wasm',
 };
-const SCRIPTS = ['bridge.py', 'convert.py', 'iostore.py', 'package.py', 'pak.py', 'scene.py', 'texture.py'];
+const SCRIPTS = ['bridge.py', 'convert.py', 'iostore.py', 'package.py', 'pak.py', 'scene.py', 'sound.py', 'texture.py'];
 
 const chosen = new Map();
 let running = false;

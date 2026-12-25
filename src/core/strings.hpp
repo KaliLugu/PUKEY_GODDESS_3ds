@@ -109,6 +109,7 @@ constexpr int kLanguageCount = 3;
     /* title and setup */ \
     X(TitlePlay, "A or touch: play", "A ou toucher : jouer", "A o tocar: jugar") \
     X(Unofficial, "Unofficial port, for personal use.", "Portage non officiel, à usage personnel.", "Port no oficial, para uso personal.") \
+    X(NoDsp, "No sound: dump the DSP firmware first (Rosalina menu, Miscellaneous options).", "Pas de son : extrais d'abord le firmware DSP (menu Rosalina, Miscellaneous options).", "Sin sonido: extrae antes el firmware DSP (menú Rosalina, Miscellaneous options).") \
     X(SetupTitle, "Assets needed", "Assets à installer", "Faltan los assets") \
     X(SetupWhy, "Apart from its icon, this port contains nothing from the game: you need your own copy.", "À part son icône, ce portage ne contient rien du jeu : il faut le tien.", "Salvo su icono, este port no contiene nada del juego: necesitas tu propia copia.") \
     X(SetupSteps, "1. Install your copy of the game on a PC.\n2. Run the port's converter.\n3. Copy the assets folder here:", "1. Installe ta copie du jeu sur PC.\n2. Lance le convertisseur du portage.\n3. Copie le dossier assets ici :", "1. Instala tu copia del juego en un PC.\n2. Ejecuta el conversor del port.\n3. Copia la carpeta assets aquí:") \
@@ -120,6 +121,7 @@ constexpr int kLanguageCount = 3;
     X(MissingFile, "Missing or unreadable file:\n{0}", "Fichier manquant ou illisible :\n{0}", "Archivo ausente o ilegible:\n{0}") \
     X(DamagedFile, "Damaged file:\n{0}", "Fichier abîmé :\n{0}", "Archivo dañado:\n{0}") \
     X(BadImage, "Invalid image, or not enough memory:\n{0}", "Image invalide, ou mémoire insuffisante :\n{0}", "Imagen no válida o memoria insuficiente:\n{0}") \
+    X(BadSound, "Invalid sound, or not enough memory:\n{0}", "Son invalide, ou mémoire insuffisante :\n{0}", "Sonido no válido o memoria insuficiente:\n{0}") \
     X(NoMemory, "Not enough memory:\n{0}", "Mémoire insuffisante :\n{0}", "Memoria insuficiente:\n{0}") \
     X(InvalidLine, "line {0} is invalid: {1}", "ligne {0} invalide : {1}", "línea {0} no válida: {1}") \
     X(MissingSetting, "missing setting: {0}", "réglage manquant : {0}", "falta el ajuste: {0}") \

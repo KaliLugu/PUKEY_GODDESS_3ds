@@ -27,6 +27,9 @@ std::string numbered(const char* prefix, int id) {
 } // namespace
 
 Assets::~Assets() {
+    if (!sounds_.empty()) audio::stopEffects();
+    for (auto& [name, variants] : sounds_)
+        for (Sound& s : variants) audio::release(s);
     for (C2D_SpriteSheet s : sheets_) C2D_SpriteSheetFree(s);
 }
 
@@ -50,6 +53,12 @@ bool Assets::readFile(const std::string& path, std::string& out, std::string& er
 const Animation* Assets::animation(const std::string& name) const {
     const auto it = animations_.find(name);
     return it == animations_.end() ? nullptr : &it->second;
+}
+
+std::string Assets::variant(const std::string& name) const {
+    std::vector<std::string> found;
+    for (std::string v = name; animations_.count(v); v = name + "_" + std::to_string(found.size() + 1)) found.push_back(v);
+    return found.empty() ? name : found[rng_.below(found.size())];
 }
 
 bool Assets::loadSheet(const std::string& path, C2D_SpriteSheet& sheet, std::string& error) {
@@ -115,6 +124,47 @@ bool Assets::loadBar(std::string& error) {
     return true;
 }
 
+// Sounds are optional too: effects in audio/<name>.wav (variants: <name>-2.wav, <name>-3.wav...), kept in memory,
+// and music in audio/music/<name>.wav, read from the SD card as it plays.
+bool Assets::loadSounds(std::string& error) {
+    static const std::string kSounds = "audio/", kMusic = "audio/music/", kWav = ".wav";
+    for (const auto& [path, entry] : manifest_) {
+        if (path.size() <= kSounds.size() + kWav.size() || path.compare(0, kSounds.size(), kSounds) != 0 ||
+            path.compare(path.size() - kWav.size(), kWav.size(), kWav) != 0)
+            continue;
+        silent_ = !audio::ready();
+        if (path.compare(0, kMusic.size(), kMusic) == 0) {
+            musics_[path.substr(kMusic.size(), path.size() - kMusic.size() - kWav.size())] = kAssetDir + path;
+            continue;
+        }
+        if (silent_) continue; // no memory spent on sounds that cannot be played
+        std::string name = path.substr(kSounds.size(), path.size() - kSounds.size() - kWav.size()), data;
+        const size_t dash = name.rfind('-');
+        if (dash != std::string::npos && dash + 1 < name.size() &&
+            name.find_first_not_of("0123456789", dash + 1) == std::string::npos)
+            name.resize(dash);
+        if (!readFile(path, data, error)) return false;
+        Sound sound;
+        if (!audio::load(data, sound)) {
+            error = tr(Str::BadSound, {path});
+            return false;
+        }
+        sounds_[name].push_back(sound);
+    }
+    return true;
+}
+
+void Assets::play(const std::string& effect) const {
+    const auto it = sounds_.find(effect);
+    if (it != sounds_.end()) audio::play(it->second[rng_.below(static_cast<uint32_t>(it->second.size()))]);
+}
+
+void Assets::music(const std::string& name) const {
+    if (name.empty()) return audio::music("");
+    const auto it = musics_.find(name);
+    if (it != musics_.end()) audio::music(it->second);
+}
+
 bool Assets::load(std::string& error) {
     std::string text;
     if (!slurp("manifest.txt", 1024 * 1024, text)) {
@@ -162,5 +212,6 @@ bool Assets::load(std::string& error) {
         if (!loadImage(numbered("drink", d.id), drinks_.emplace_back(), error)) return false;
     for (const Card& c : content_.cards)
         if (!loadImage(numbered("card", c.id), cards_.emplace_back(), error)) return false;
-    return true;
+    rng_ = Rng(svcGetSystemTick());
+    return loadSounds(error);
 }

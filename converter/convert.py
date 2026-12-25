@@ -19,6 +19,7 @@ from functools import partial
 
 from iostore import IoStore
 from package import Package
+import sound
 from scene import Scene
 from pak import Pak
 from texture import to_dds
@@ -33,18 +34,23 @@ FAM = {  # pose: (video, second)
     'fam_win': ('T_FAM_STANDBY_A_TYPEA_15', 0.5),
     'fam_lose': ('T_FAM_PUKE_A_03', 0.5),
 }
-# Animations: name -> (video, frames/s, start, max duration, format). The console reads data/anim.txt.
+# Animations: name -> (videos, frames/s, start, max duration, format). The console reads data/anim.txt.
+# Videos joined by + are played one after the other; start and max duration apply to each one.
+# `make movies` lists the game's videos and their length.
 ANIMATIONS = {
     'fam_idle': ('T_FAM_STANDBY_A_TYPEA_01', 12, 0, 2, 'fam'),
-    'fam_idle_2': ('T_FAM_STANDBY_A_TYPEA_MABATAKI', 12, 0, 2, 'fam'),
-    'fam_idle_3': ('T_FAM_STANDBY_A_TYPEA_03', 12, 0, 2, 'fam'),
+    'fam_idle_2': ('T_FAM_STANDBY_A_TYPEA_MABATAKI', 12, 0, 2, 'fam'),  # fam_idle with a blink
     'fam_drunk': ('T_FAM_STANDBY_A_TYPEB', 12, 0, 1, 'fam'),
     'fam_toast': ('T_FAM_CHEERS_A_TYPEA', 12, 0, 1, 'fam'),
     'fam_drink': ('T_FAM_DRINK_A_TYPEA_01', 12, 0, 3.3, 'fam'),
     'fam_win': ('T_FAM_WIN_A_TYPEB', 12, 0, 0.5, 'fam'),
-    'fam_lose': ('T_FAM_PUKE_A_03', 12, 0, 1, 'fam'),
+    # Her defeat, one of the variants at random (fam_lose_3... are taken too). The four videos go in pairs by
+    # their drawing, and none continues the previous one.
+    'fam_lose': ('T_FAM_PUKE_A_03+T_FAM_PUKE_A_04', 12, 0, 6, 'fam'),    # holds it in, loses control: 6 s
+    'fam_lose_2': ('T_FAM_PUKE_A_05+T_FAM_PUKE_A_06', 12, 0, 6, 'fam'),  # black stream, black splashes: 6.5 s
+    'player_puke': ('T_PLAYER_BLOODVOMIT_A', 8, 0, 3, 'card'),
     'card_010': ('T_PLAYER_LIGHTER_A', 8, 0, 3.4, 'card'),
-    'card_020': ('T_PLAYER_TWOHAND_A', 8, 0, 4.4, 'card'),
+    'card_020': ('T_PLAYER_TWOHAND_A', 8, 0, 6, 'card'),
     'card_030': ('T_PLAYER_ICEPICK_A', 8, 0, 3.4, 'card'),
     'title': ('T_PRERENDER_TITLE', 8, 0, 3.7, 'full'),
 }
@@ -72,6 +78,21 @@ FORMATS = {
 CARDS = {10: 'T_CARD_I_00_Check_010_LEVEL1', 20: 'T_CARD_I_00_Twohand_020_LEVEL1',
          30: 'T_CARD_I_01_Cooldown_030_LEVEL1'}
 DRINKS = {10: 'T_BOTTLE_I_00_Hellmouth_010', 20: 'T_BOTTLE_I_00_Hellquila_020'}
+# Sounds: name in the port -> (sounds of the game, gain in dB). Sounds joined by | are variants, played at random.
+# The console keeps the effects in memory, in mono, and loops the music, read from the SD card as it plays.
+# Names the port plays: docs/DESIGN.md, section 4. `make sounds` lists the game's sounds.
+EFFECTS = {
+    'cursor': ('FocusButton', 0), 'confirm': ('ClickButton', 0), 'cancel': ('CancelSelected', 0),
+    'card_draw': ('TakeTrickCard', 0), 'card_play': ('TrickCardServe', 0),
+    'glasses': ('PutGlass', 0), 'glass_take': ('SelectGlass', 0), 'reveal': ('JudgeBottleSlotin', 0),
+    'cheers': ('CheersReaction', 0), 'drink': ('Drinking', 0), 'coin': ('GainCoins', 0),
+    'fam_puke': ('LEVEL4_OVERKILL_PUKE_SE', 0),  # 5.5 s, like her defeats
+    'player_puke': ('PlayerVomit', 0),
+    'fam_laugh': ('BATTLE_WIN_PHASE000_000|BATTLE_WIN_PHASE000_010|BATTLE_WIN_PHASE000_020', 0),  # her voice
+    'win': ('ChallengeBonus', 0), 'lose': ('Playerlimit', 0), 'soul': ('Soul_Gain', 0),
+}
+# Which track plays where in the game is a guess: `make sound-files SOUNDS=bgm` to listen to them.
+MUSIC = {'title': ('bgm010', 0), 'bar': ('bgm020-1', 0), 'battle': ('bgm030-1', 0)}
 
 
 def ffmpeg(*args, data=None):
@@ -154,14 +175,16 @@ class Converter:
             self.t3x(png, pose)
 
     def animation(self, item):
-        name, (movie, fps, start, length, kind) = item
+        name, (movies, fps, start, length, kind) = item
         graph, per_sheet = FORMATS[kind]
-        mp4 = self.file(name + '.mp4')
-        with open(mp4, 'wb') as f:
-            f.write(self.movie(movie))
-        ffmpeg('-ss', str(start), '-t', str(length), '-i', mp4, '-vf', f'fps={fps},{graph}', '-pix_fmt',
-               'rgb24' if kind == 'full' else 'rgba', self.file(name + '_%03d.png'))
-        frames = sorted(f for f in os.listdir(self.tmp) if re.fullmatch(re.escape(name) + r'_\d{3}\.png', f))
+        mp4, frames = self.file(name + '.mp4'), []
+        for movie in movies.split('+'):  # the frames of the next video follow those of the previous one
+            with open(mp4, 'wb') as f:
+                f.write(self.movie(movie))
+            ffmpeg('-ss', str(start), '-t', str(length), '-i', mp4, '-vf', f'fps={fps},{graph}', '-pix_fmt',
+                   'rgb24' if kind == 'full' else 'rgba', '-start_number', str(len(frames) + 1),
+                   self.file(name + '_%03d.png'))
+            frames = sorted(f for f in os.listdir(self.tmp) if re.fullmatch(re.escape(name) + r'_\d{3}\.png', f))
         sheets = [frames[i:i + per_sheet] for i in range(0, len(frames), per_sheet)]
         for number, sheet in enumerate(sheets):
             subprocess.run([self.tex3ds, '--atlas', '-f', 'etc1' if kind == 'full' else 'etc1a4', '-z', 'auto',
@@ -208,7 +231,7 @@ class Converter:
     def steps(self):
         return [('Fam', self.fam), ('animations', self.animations), ('scenery', self.bar), ('3D bar', self.bar_3d),
                 ('glasses, bottles and cards', self.items), ('rules', self.rules),
-                ('progression', self.progression), ('texts', self.write_texts)]
+                ('progression', self.progression), ('texts', self.write_texts), ('sounds', self.sounds)]
 
     def bar(self):
         """The game's scenery is in 3D: a background is composed from its textures."""
@@ -318,6 +341,31 @@ class Converter:
             self.t3x(self.trim(self.texture(name, 256)), f'drink_{number:03d}')
         for number, name in CARDS.items():
             self.t3x(self.texture(name, 200), f'card_{number:03d}')
+
+    # --- sounds
+
+    def sounds(self):
+        """audio/<name>.wav and audio/music/<name>.wav, in IMA ADPCM at 32 kHz: 4 bits per sample, decoded by
+        the console as it plays. Variants: <name>-2.wav, <name>-3.wav..."""
+        packages = {os.path.basename(p)[:-7]: p for p in self.store.files if p.endswith('.uasset')}
+        for folder, table, channels in (('audio', EFFECTS, 1), ('audio/music', MUSIC, 2)):
+            if table:
+                os.makedirs(f'{self.out}/{folder}', exist_ok=True)
+            for name, (sources, gain) in table.items():
+                for number, source in enumerate(sources.split('|'), 1):
+                    if source not in packages:
+                        raise ValueError(f'sound missing from the game: {source}')
+                    path = packages[source]
+                    data = sound.readable(sound.payload(self.store.read(path), lambda extension: self.store.read(path[:-7] + extension)))
+                    extension = sound.extension(data)
+                    if not extension:
+                        raise ValueError(f'sound in a format that cannot be read yet: {source}')
+                    encoded = self.file(source + extension)
+                    with open(encoded, 'wb') as f:
+                        f.write(data)
+                    variant = f'-{number}' if number > 1 else ''
+                    ffmpeg('-i', encoded, '-vn', '-ac', str(channels), '-ar', '32000', '-af', f'volume={gain}dB',
+                           '-c:a', 'adpcm_ima_wav', f'{self.out}/{folder}/{name}{variant}.wav')
 
     # --- rules
 
