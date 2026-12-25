@@ -21,12 +21,9 @@ public:
     bool done() const { return done_; } // the battle is over and the player wants to continue
     bool won() const { return battle_.phase() == Phase::Won; }
     int drunk() const { return battle_.drunk(); }
+    const char* music() const { return ended_ ? "" : "battle"; } // silence after the last glass: her or your defeat
 
 private:
-    struct GlassView {
-        int drink = -1; // -1: unknown content
-        Who takenBy = Who::Nobody;
-    };
     struct View {
         int turn = 0, tp = 0, coins = 0, rule = -1, ruleTurns = 0;
         int alcohol[2] = {0, 0};
@@ -34,12 +31,13 @@ private:
         std::vector<int> hand;
         std::string pose = "fam_idle";
         bool poseLoops = true;
-        int cardMovie = -1; // card whose video is playing
+        std::string movie; // video over the scene (card played, player throwing up), empty: none
         std::string message;
     };
 
     void play(const Event& e);
     void setPose(const std::string& pose, bool loops);
+    void showMovie(const std::string& name);
     void idle();
     float lengthOf(const std::string& animation, float fallback) const;
     void sync();
@@ -71,5 +69,6 @@ private:
     int cursor_ = 0;
     int card_ = 0;           // card waiting for a target glass
     bool targeting_ = false;
+    bool ended_ = false;     // the end of the battle is being played
     bool done_ = false;
 };

@@ -59,3 +59,25 @@ void drawCounter(const Assets& assets, const std::string& pose, float poseTime, 
         drawImage(flame->frames[frame], {s.x, s.y, s.w, s.h});
     }
 }
+
+// A glass taken comes closer to whoever took it, with their name above it.
+void drawGlasses(const Assets& assets, const std::vector<GlassView>& glasses) {
+    const int count = static_cast<int>(glasses.size());
+    const float step = std::min(70.f, 380.f / std::max(1, count));
+    const float w = std::min(36.f, step - 2);
+    for (int i = 0; i < count; ++i) {
+        const GlassView& g = glasses[i];
+        const float cx = 200 + step * (i - (count - 1) / 2.f);
+        const float y = g.takenBy == Who::Player ? 162 : g.takenBy == Who::Bartender ? 143 : 152;
+        drawImageFit(g.drink < 0 ? assets.image("glass_hidden") : assets.drink(g.drink), {cx - w / 2, y, w, w * 4 / 3});
+        if (g.takenBy != Who::Nobody)
+            drawText(g.takenBy == Who::Player ? tr(Str::You) : "Femme", cx, y - 14, 0.45f, kGold, C2D_AlignCenter);
+    }
+}
+
+Rect glassRect(int index, int count) {
+    const float step = std::min(76.f, 312.f / std::max(1, count));
+    const float w = std::min(48.f, step - 2);
+    const float left = 160 - step * count / 2;
+    return {left + step * index + (step - w) / 2, 58, w, w * 4 / 3};
+}

@@ -125,6 +125,7 @@ void RoomScreen::askFam() {
 
 void RoomScreen::use(int target) {
     if (target < 0) return;
+    assets_.play("confirm");
     current_ = target;
     const Target& t = targets_[target];
     if (t.kind == Target::Fam) {
@@ -174,25 +175,7 @@ void RoomScreen::perform(Do action) {
             done_ = true;
         }
         break;
-    case Do::Drink: {
-        progress_.drinkWithFam();
-        save_();
-        setPose("fam_toast", false);
-        nextPose_ = "fam_drink";
-        // A random conversation, among those of the current chapter.
-        const std::string chapter = "BAR_TALK_PHASE0" + number(std::min(progress_.nextRound().level, 4) - 1) + "0_";
-        std::vector<std::string> keys = assets_.texts().keys(chapter), first;
-        for (const std::string& k : keys) if (k.size() > 4 && k.compare(k.size() - 4, 4, "_000") == 0) first.push_back(k);
-        if (first.empty()) {
-            lines_.push_back({"Femme", tr(Str::Cheers)});
-        } else {
-            const std::string start = first[rng_.below(first.size())];
-            for (const std::string& k : assets_.texts().keys(start.substr(0, start.size() - 3))) lines_.push_back({"Femme", text(k, "")});
-        }
-        lines_.push_back({"", tr(Str::BothStartDrunk)});
-        after_ = Do::AskFam;
-        break;
-    }
+    case Do::Drink: serve(); break;
     case Do::Swallow: {
         const int index = targets_[current_].index;
         const Soul s = soul(index);
@@ -202,12 +185,83 @@ void RoomScreen::perform(Do action) {
             lines_.push_back({"", text(s.id + "_TEXT", effectOf(s))});
             save_();
             listTargets();
+            assets_.play("soul");
         } else {
             lines_.push_back({"", tr(Str::MissingCoins, s.price - progress_.coins())});
+            assets_.play("cancel");
         }
         after_ = Do::Leave;
         break;
     }
+    }
+}
+
+// The shared drink: three glasses, as in a duel, but all of the weakest drink, worth 1 intoxication in the game.
+// The choice changes nothing.
+void RoomScreen::serve() {
+    const std::vector<Drink>& drinks = assets_.content().drinks;
+    served_ = -1;
+    for (size_t i = 0; i < drinks.size(); ++i)
+        if (drinks[i].alcohol > 0 && (served_ < 0 || drinks[i].alcohol < drinks[served_].alcohol)) served_ = static_cast<int>(i);
+    glasses_.assign(3, {});
+    cursor_ = 0;
+    assets_.play("glasses");
+}
+
+// The player takes a glass, Femme one of the other two, and they drink together.
+void RoomScreen::takeGlass(int index) {
+    progress_.drinkWithFam();
+    save_();
+    int hers = static_cast<int>(rng_.below(glasses_.size() - 1));
+    if (hers >= index) ++hers;
+    glasses_[index] = {served_, Who::Player};
+    glasses_[hers] = {served_, Who::Bartender};
+    toasting_ = true;
+    assets_.play("glass_take");
+    assets_.play("cheers");
+    setPose("fam_toast", false);
+    nextPose_ = "fam_drink";
+}
+
+// After the toast: a conversation among those of the current chapter, then Femme's choices again.
+void RoomScreen::chat() {
+    toasting_ = false;
+    glasses_.clear();
+    const std::string chapter = "BAR_TALK_PHASE0" + number(std::min(progress_.nextRound().level, 4) - 1) + "0_";
+    std::vector<std::string> keys = assets_.texts().keys(chapter), first;
+    for (const std::string& k : keys) if (k.size() > 4 && k.compare(k.size() - 4, 4, "_000") == 0) first.push_back(k);
+    if (first.empty()) {
+        lines_.push_back({"Femme", tr(Str::Cheers)});
+    } else {
+        const std::string start = first[rng_.below(first.size())];
+        for (const std::string& k : assets_.texts().keys(start.substr(0, start.size() - 3))) lines_.push_back({"Femme", text(k, "")});
+    }
+    lines_.push_back({"", tr(Str::BothStartDrunk)});
+    after_ = Do::AskFam;
+}
+
+// The choice of glass, then the toast, until Femme has drunk: A or a touch skips it.
+void RoomScreen::updateGlasses(const Input& in) {
+    if (toasting_) {
+        if (poseLoops_ || (in.down & KEY_A) || in.touched) chat();
+        return;
+    }
+    const int count = static_cast<int>(glasses_.size()), before = cursor_;
+    if (in.down & KEY_LEFT) cursor_ = (cursor_ + count - 1) % count;
+    if (in.down & KEY_RIGHT) cursor_ = (cursor_ + 1) % count;
+    int chosen = (in.down & KEY_A) || (in.touched && kCardsButton.contains(in.x, in.y)) ? cursor_ : -1;
+    for (int i = 0; in.touched && i < count; ++i) {
+        if (!glassRect(i, count).contains(in.x, in.y)) continue;
+        if (i == cursor_) chosen = i; // second touch: confirms
+        else cursor_ = i;
+    }
+    if (cursor_ != before) assets_.play("cursor");
+    if ((in.down & KEY_B) || (in.touched && kActButton.contains(in.x, in.y))) {
+        glasses_.clear();
+        assets_.play("cancel");
+        askFam();
+    } else if (chosen >= 0) {
+        takeGlass(chosen);
     }
 }
 
@@ -227,18 +281,31 @@ void RoomScreen::update(const Input& in, float dt) {
         if (poseTime_ > (a ? a->length() : 1.2f)) {
             if (nextPose_.empty()) setPose("fam_idle", true);
             else setPose(nextPose_, false);
+            if (nextPose_ == "fam_drink") assets_.play("drink");
             nextPose_.clear();
         }
     }
     const bool ok = in.down & KEY_A;
+    // Up and down in a list, with the cursor's sound.
+    auto move = [&](int& cursor, int count) {
+        const int before = cursor;
+        if (in.down & KEY_UP) cursor = (cursor + count - 1) % count;
+        if (in.down & KEY_DOWN) cursor = (cursor + 1) % count;
+        if (cursor != before) assets_.play("cursor");
+    };
 
     if (cards_) {
         const int count = static_cast<int>(assets_.content().cards.size());
         if (count > 0) {
+            const int before = card_;
             if (in.down & KEY_LEFT) card_ = (card_ + count - 1) % count;
             if ((in.down & KEY_RIGHT) || (in.touched && in.y < 200)) card_ = (card_ + 1) % count;
+            if (card_ != before) assets_.play("cursor");
         }
-        if ((in.down & (KEY_B | KEY_Y)) || (in.touched && kActButton.contains(in.x, in.y))) cards_ = false;
+        if ((in.down & (KEY_B | KEY_Y)) || (in.touched && kActButton.contains(in.x, in.y))) {
+            cards_ = false;
+            assets_.play("cancel");
+        }
         return;
     }
     if (!lines_.empty()) {
@@ -247,17 +314,24 @@ void RoomScreen::update(const Input& in, float dt) {
     }
     if (!choices_.empty()) {
         const int count = static_cast<int>(choices_.size());
-        if (in.down & KEY_UP) cursor_ = (cursor_ + count - 1) % count;
-        if (in.down & KEY_DOWN) cursor_ = (cursor_ + 1) % count;
+        move(cursor_, count);
         int chosen = ok ? cursor_ : -1;
         for (int i = 0; in.touched && i < count; ++i) if (choiceRect(i).contains(in.x, in.y)) chosen = i;
-        if (in.down & KEY_B) return perform(Do::Leave);
-        if (chosen >= 0) perform(choices_[chosen].then);
+        if (in.down & KEY_B) {
+            assets_.play("cancel");
+            return perform(Do::Leave);
+        }
+        if (chosen >= 0) {
+            assets_.play("confirm");
+            perform(choices_[chosen].then);
+        }
         return;
     }
+    if (!glasses_.empty()) return updateGlasses(in);
 
     if ((in.down & KEY_Y) || (in.touched && kCardsButton.contains(in.x, in.y))) {
         cards_ = true;
+        assets_.play("confirm");
         return;
     }
     if (room_) {
@@ -266,8 +340,7 @@ void RoomScreen::update(const Input& in, float dt) {
         return;
     }
     const int count = static_cast<int>(targets_.size());
-    if (in.down & KEY_UP) cursor_ = (cursor_ + count - 1) % count;
-    if (in.down & KEY_DOWN) cursor_ = (cursor_ + 1) % count;
+    move(cursor_, count);
     for (int i = 0; in.touched && i < count; ++i) if (targetRect(i).contains(in.x, in.y)) return use(i);
     if (ok || (in.touched && kActButton.contains(in.x, in.y))) use(cursor_);
 }
@@ -302,6 +375,7 @@ void RoomScreen::drawOwned(float eye) const {
 void RoomScreen::drawTop(float eye) const {
     if (atCounter_ || !room_) {
         drawCounter(assets_, pose_, poseTime_, poseLoops_, eye, time_);
+        drawGlasses(assets_, glasses_);
     } else {
         room_->begin(*assets_.bar(), camera_, eye, time_);
         if (assets_.hasImage("fam_standing")) {
@@ -333,6 +407,11 @@ void RoomScreen::drawTop(float eye) const {
             drawText(l.who, 28 - eye, 147, 0.55f, kGold);
         }
         drawText(l.text, 22 - eye, 170, 0.52f, kWhite, 0, 358);
+    } else if (!glasses_.empty()) { // as in a duel, under the glasses
+        const std::string message = !toasting_ ? tr(Str::PickGlass)
+                                    : served_ >= 0 ? tr(Str::YouDrink, {assets_.content().drinks[served_].name}) : "";
+        drawBox({20 - eye, 212, 360, 24}, kInk);
+        drawText(message, 200 - eye, 214, 0.6f, kWhite, C2D_AlignCenter);
     } else if (choices_.empty() && room_) {
         const int t = nearest();
         if (t < 0) return;
@@ -389,6 +468,23 @@ void RoomScreen::drawCards() const {
     if (progress_.cardLevel() < 4) drawText(tr(Str::SwallowCardSouls), 8, 208, 0.42f, kGrey);
 }
 
+// The three glasses of the shared drink, offered as in a duel.
+void RoomScreen::drawGlassChoice() const {
+    const int count = static_cast<int>(glasses_.size());
+    for (int i = 0; i < count; ++i) {
+        const Rect r = glassRect(i, count);
+        const GlassView& g = glasses_[i];
+        if (!toasting_ && i == cursor_) drawBox({r.x - 3, r.y - 3, r.w + 6, r.h + 6}, kGold);
+        drawImageFit(g.drink < 0 ? assets_.image("glass_hidden") : assets_.drink(g.drink), r,
+                     g.takenBy != Who::Nobody ? 0.25f : toasting_ ? 0.5f : 1.f);
+        drawText(number(i + 1), r.x + r.w / 2, r.y + r.h + 4, 0.55f, kWhite, C2D_AlignCenter);
+    }
+    if (toasting_) return drawText(tr(Str::SpeedUp), 160, 212, 0.5f, kGrey, C2D_AlignCenter);
+    drawText(tr(Str::DrinkEffect), 160, 160, 0.55f, kWhite, C2D_AlignCenter, 304);
+    drawButton(kCardsButton, tr(Str::ChooseButton));
+    drawButton(kActButton, tr(Str::CancelButton));
+}
+
 void RoomScreen::drawBottom() const {
     if (cards_) return drawCards();
     drawBox({0, 0, 320, 28}, kPanel);
@@ -400,6 +496,7 @@ void RoomScreen::drawBottom() const {
         drawText(tr(Str::Continue), 160, 110, 0.55f, kGrey, C2D_AlignCenter);
         return;
     }
+    if (!glasses_.empty()) return drawGlassChoice();
     if (!choices_.empty()) {
         for (size_t i = 0; i < choices_.size(); ++i) {
             const Rect r = choiceRect(i);

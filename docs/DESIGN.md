@@ -129,7 +129,7 @@ The port has neither Fam's rules nor the coin purchases made during a battle.
 ### Between two battles: the bar room
 
 Read in the game:
-- Talking to Femme offers "Challenge Femme", "Continue Exploring" and "One Drink, One Chat". This shared drink gives both of them 1 intoxication in the next duel, once per visit.
+- Talking to Femme offers "Challenge Femme", "Continue Exploring" and "One Drink, One Chat". For this shared drink, the player still chooses among 3 glasses, but they always hold the drink worth 1 intoxication (Hellmouth). Both of them start the next duel with that 1 intoxication. Once per visit.
 - Cards have 4 levels. A level is active when it is unlocked and intoxication is high enough: 1, 13, 25, 37 for Check; 2, 14, 26, 38 for Double-Fist and Cool Off.
 - Levels 2 to 4 are unlocked by swallowing "Lost Souls" I, II and III. Other souls raise the intoxication limit or help for a single battle.
 - The alcohol drunk is the experience. 20 levels: limit from 15 to 34, more cards in hand.
@@ -153,9 +153,10 @@ src/           the game that runs on the console
     content    drinks, cards, rules and settings read from a file
     progress   levels, rounds, souls and save
     manifest   list and checksums of the asset pack
+    wav        reading of the sounds (.wav, PCM or IMA ADPCM)
     strings    the port's own texts, in English, French and Spanish
     rng        generator with a fixed seed
-  platform/    3DS: rendering, console language, loading, save file
+  platform/    3DS: rendering, sound, console language, loading, save file
   ui/          battle, bar room, drawing, inputs
   shaders/     GPU code, built into the executable
 data/          placeholder tables, invented for the project
@@ -241,9 +242,10 @@ sdmc:/3ds/pukey-3ds/
     data/progress.txt  levels, rounds, souls, places, doors (required)
     data/anim.txt      list of animations (optional)
     data/text_en.txt   the game's dialogues and texts, one file per language (optional)
+    audio/             sound effects, and music in audio/music/ (optional)
 ```
 
-`audio/` (music, voices, sound effects) and `font/` (`.bcfnt` fonts) are planned but not read yet.
+`font/` (`.bcfnt` fonts) is planned but not read yet.
 
 ### Conversion site
 
@@ -273,7 +275,14 @@ One image per `.t3x` file, in `gfx/`. Sizes are free: the image is stretched to 
 
 `logo` is optional.
 
-Animations are optional too. `data/anim.txt` gives "name, frames/s, number of sheets" and each sheet is `anim/<name>_<n>.t3x`, 1024x1024 at most. Without an animation, the still image of the same name is displayed. Names used: `fam_idle` (and `_2`, `_3`), `fam_drunk`, `fam_toast`, `fam_drink`, `fam_win`, `fam_lose`, `card_<id>`, `title`.
+Animations are optional too. `data/anim.txt` gives "name, frames/s, number of sheets" and each sheet is `anim/<name>_<n>.t3x`, 1024x1024 at most. Without an animation, the still image of the same name is displayed. Names used: `fam_idle` (and `_2`, the same with a blink), `fam_drunk`, `fam_toast`, `fam_drink`, `fam_win`, `fam_lose` (and `_2`, `_3`...: her other defeats), `player_puke`, `card_<id>`, `title`. At the end of a battle, one of the `fam_lose` variants, drawn at random, is played once before the result; when the player loses, `player_puke` covers the scene and `fam_win` loops. In `converter/convert.py`, an animation can join several of the game's videos with `+`. `make movies MOVIES=T_FAM_` lists these videos and their length; [VIDEOS.md](VIDEOS.md) says what each one shows and where the port plays it.
+
+Sounds are optional too. The console needs its DSP firmware to play them, `sdmc:/3ds/dspfirm.cdc`, dumped from the Rosalina menu (Miscellaneous options, Dump DSP firmware); without it, the title screen says so. They are `.wav` files in IMA ADPCM at 32 kHz, made by the converter from the `EFFECTS` and `MUSIC` tables of `converter/convert.py`:
+
+- `audio/<name>.wav`: effects, in mono, kept in memory. `<name>-2.wav`, `<name>-3.wav`... are variants, one played at random. Names played: `cursor`, `confirm`, `cancel` (menus), `card_draw`, `card_play`, `glasses` (served), `glass_take`, `reveal`, `cheers` (the toast), `drink`, `coin`, `fam_puke`, `player_puke`, `fam_laugh`, `win` and `lose` (the result shows), `soul` (swallowed).
+- `audio/music/<name>.wav`: music, in stereo, read from the SD card by a thread of its own, and looped: `title`, `bar` (the bar room), `battle`. When one is missing, the current one goes on. After the last glass of a battle, the music stops.
+
+`make sounds` lists the game's sounds, their format and length, and `make sound-files` also writes them to `build/sounds/`, to listen to them.
 
 The bar is the game's real 3D scene, drawn in real time:
 
@@ -344,7 +353,7 @@ Rules to follow:
 - textures of 1024x1024 at most, with power-of-2 dimensions;
 - animations at 12 frames/s, loaded by group and freed after use;
 - mouth and eyes in separate layers. The game already has `T_FamMouth_*` images [C];
-- music streamed from the SD card, sound effects in memory.
+- music streamed from the SD card, sound effects in memory (done: IMA ADPCM at 32 kHz, 16 KB/s per channel on the SD card).
 
 ## 7. Steps
 
@@ -353,10 +362,11 @@ Rules to follow:
 | 1. Rules on PC (**done**, placeholder values) | a simulated battle runs to the end, tests pass |
 | 2. 3DS skeleton (**done**) | the `.3dsx` starts in Azahar and displays both screens |
 | 3. Playable battle (**done in Azahar**, to be tried on a console) | a full game with placeholder images |
-| 4. SD loading (**done**) and presentation | assets read from the SD card, help screen if they are missing, animations, sounds and stereo, within the memory budget |
+| 4. SD loading (**done**) and presentation (sound: **silent so far**, see section 9) | assets read from the SD card, help screen if they are missing, animations, sounds and stereo, within the memory budget |
 | 5. Converter (**done** for battles: images, names, drinks) | a copy of the game gives an `assets/` folder that the port loads |
 | 6. Bar room (**done in Azahar**) | walk, talk to Femme, swallow souls, resume the game |
 | 7. Real console (**starts and plays**, tested in French; frame rate to be measured) | stable 30 frames/s on New 3DS |
+| 8. All of Fam's videos (**identified**, see [VIDEOS.md](VIDEOS.md)) | each one played at its moment, within the memory budget |
 
 ## 8. To be confirmed by playing
 
@@ -367,3 +377,11 @@ Rules to follow:
 5. Result if both exceed their limit at the same time.
 
 These settings are marked (?) at the top of `converter/convert.py`.
+
+## 9. Known problems
+
+1. **No sound yet** (December 2026). `dspfirm.cdc` is in `sdmc:/3ds/`, and still nothing plays. Leads, in order:
+   - Does `make sounds SOUNDS="FocusButton bgm010"` give a length? The game stores its sounds as Unreal Bink Audio (`ABEU`). `sound.readable()` puts its blocks under a `.binka` header for ffmpeg, a header written from memory, not tested.
+   - After `make azahar-game`, is there an `audio/` folder in `build/game-assets/`, with `audio/music/`, and are its files in `manifest.txt`?
+   - Does the game show "Pas de son…" at startup? Then NDSP did not start: firmware, or `ndspInit` failing.
+   - Otherwise, the playing itself (`src/platform/audio.cpp`): ADPCM format, volume, mixer.

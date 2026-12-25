@@ -56,11 +56,19 @@ void BattleScreen::setPose(const std::string& pose, bool loops) {
     poseTime_ = 0;
 }
 
-// Idle: Fam's attitude changes from half of her limit, and varies otherwise.
+// Video over the whole scene, if the pack has it: the next event waits for its end.
+void BattleScreen::showMovie(const std::string& name) {
+    if (!assets_.animation(name)) return;
+    view_.movie = name;
+    movieTime_ = 0;
+    timer_ = lengthOf(name, timer_);
+}
+
+// Idle: Fam's attitude changes from half of her limit. Sober, she blinks every third loop.
 void BattleScreen::idle() {
-    static const char* const calm[] = {"fam_idle", "fam_idle_2", "fam_idle_3", "fam_idle_2"};
+    static const char* const calm[] = {"fam_idle", "fam_idle", "fam_idle_2"};
     const bool drunk = view_.alcohol[1] * 2 >= battle_.bartender().max;
-    setPose(drunk && assets_.animation("fam_drunk") ? "fam_drunk" : calm[idleTurn_++ % 4], true);
+    setPose(drunk && assets_.animation("fam_drunk") ? "fam_drunk" : calm[idleTurn_++ % 3], true);
     if (!assets_.animation(view_.pose)) view_.pose = "fam_idle";
 }
 
@@ -68,7 +76,7 @@ void BattleScreen::play(const Event& e) {
     const bool player = e.who == Who::Player;
     std::string& msg = view_.message;
     timer_ = 0.7f;
-    view_.cardMovie = -1;
+    view_.movie.clear();
     switch (e.type) {
     case Event::TurnStarted:
         view_.turn = e.a;
@@ -90,34 +98,35 @@ void BattleScreen::play(const Event& e) {
         view_.hand.push_back(e.a);
         msg = tr(Str::YouDraw, {content_.cards[e.a].name});
         timer_ = 0.4f;
+        assets_.play("card_draw");
         break;
     case Event::GlassesDealt:
         view_.glasses.assign(e.a, {});
         msg = tr(Str::GlassesServed);
+        assets_.play("glasses");
         break;
     case Event::CardPlayed: {
         const auto it = std::find(view_.hand.begin(), view_.hand.end(), e.a);
         if (it != view_.hand.end()) view_.hand.erase(it);
         msg = tr(Str::YouPlay, {content_.cards[e.a].name});
-        if (assets_.animation(cardMovie(content_.cards[e.a]))) {
-            view_.cardMovie = e.a;
-            movieTime_ = 0;
-            timer_ = lengthOf(cardMovie(content_.cards[e.a]), timer_);
-        }
+        showMovie(cardMovie(content_.cards[e.a]));
+        assets_.play("card_play");
         break;
     }
     case Event::GlassRevealed:
         view_.glasses[e.a].drink = e.b;
         msg = tr(Str::GlassHolds, {std::to_string(e.a + 1), content_.drinks[e.b].name});
         timer_ = 1.0f;
+        assets_.play("reveal");
         break;
-    case Event::GlassTaken:
+    case Event::GlassTaken: // Femme takes hers last, for the toast
         view_.glasses[e.a].takenBy = e.who;
         if (!player && assets_.animation("fam_toast")) {
             setPose("fam_toast", false);
             timer_ = lengthOf("fam_toast", timer_);
         }
         msg = tr(player ? Str::YouTakeGlass : Str::FamTakesGlass, e.a + 1);
+        assets_.play(player ? "glass_take" : "cheers");
         break;
     case Event::Drank:
         view_.glasses[e.b].drink = e.a;
@@ -127,6 +136,7 @@ void BattleScreen::play(const Event& e) {
             timer_ = lengthOf("fam_drink", timer_);
         }
         msg = tr(player ? Str::YouDrink : Str::FamDrinks, {content_.drinks[e.a].name});
+        assets_.play("drink");
         break;
     case Event::AlcoholChanged:
         view_.alcohol[player ? 0 : 1] = e.b;
@@ -144,10 +154,20 @@ void BattleScreen::play(const Event& e) {
         view_.coins--;
         msg = tr(e.a ? Str::CoinWon : Str::CoinLost);
         timer_ = 1.8f;
+        assets_.play("coin");
         break;
     case Event::BattleEnded:
-        setPose(player ? "fam_lose" : "fam_win", !player); // her defeat is played once
         msg = tr(player ? Str::Victory : Str::Defeat);
+        ended_ = true;
+        if (player) { // she throws up, in one of her ways, before the result, then stays on the last frame
+            setPose(assets_.variant("fam_lose"), false);
+            timer_ = lengthOf(view_.pose, timer_);
+            assets_.play("fam_puke");
+        } else { // the player throws up over the scene, she gloats in a loop
+            setPose("fam_win", true);
+            showMovie("player_puke");
+            assets_.play("player_puke");
+        }
         break;
     }
 }
@@ -175,12 +195,7 @@ int BattleScreen::itemCount() const {
 }
 
 Rect BattleScreen::itemRect(int index) const {
-    if (choosingGlass()) {
-        const float step = std::min(76.f, 312.f / std::max(1, itemCount()));
-        const float w = std::min(48.f, step - 2);
-        const float left = 160 - step * itemCount() / 2;
-        return {left + step * index + (step - w) / 2, 58, w, w * 4 / 3};
-    }
+    if (choosingGlass()) return glassRect(index, itemCount());
     // Sliding window, so that the selected card is always visible.
     const int first = std::max(0, cursor_ - kCardsShown + 1);
     return {6.f + (index - first) * 62, 36, 54, 95};
@@ -189,6 +204,7 @@ Rect BattleScreen::itemRect(int index) const {
 void BattleScreen::act(ActionResult r) {
     if (r != ActionResult::Ok) {
         view_.message = explain(r);
+        assets_.play("cancel");
         return;
     }
     targeting_ = false;
@@ -210,6 +226,7 @@ void BattleScreen::confirm() {
         cursor_ = 0;
         targeting_ = true;
         view_.message = tr(Str::WhichGlass);
+        assets_.play("confirm");
     } else {
         act(battle_.playCard(cursor_));
     }
@@ -220,8 +237,10 @@ void BattleScreen::pass() {
         targeting_ = false;
         cursor_ = card_;
         sync();
+        assets_.play("cancel");
     } else if (battle_.phase() == Phase::SelectTrick) {
         cursor_ = 0;
+        assets_.play("confirm");
         act(battle_.endTricks());
     }
 }
@@ -240,8 +259,12 @@ void BattleScreen::update(const Input& in, float dt) {
         timer_ -= ok || in.touched ? timer_ : dt;
         if (timer_ > 0) return;
         if (events_.empty()) {
-            view_.cardMovie = -1;
+            view_.movie.clear();
             sync();
+            if (battle_.over()) { // the result shows; when the player has lost, Femme appears again and laughs
+                assets_.play(won() ? "win" : "lose");
+                if (!won()) assets_.play("fam_laugh");
+            }
         } else {
             play(events_.front());
             events_.pop_front();
@@ -250,13 +273,16 @@ void BattleScreen::update(const Input& in, float dt) {
     }
     if (battle_.over()) {
         done_ = ok || in.touched;
+        if (done_) assets_.play("confirm");
         return;
     }
 
     const int count = itemCount();
     if (count > 0) {
+        const int before = cursor_;
         if (in.down & KEY_LEFT) cursor_ = (cursor_ + count - 1) % count;
         if (in.down & KEY_RIGHT) cursor_ = (cursor_ + 1) % count;
+        if (cursor_ != before) assets_.play("cursor");
     }
     if (ok) return confirm();
     if ((in.down & KEY_X) || (targeting_ && (in.down & KEY_B))) return pass();
@@ -267,6 +293,7 @@ void BattleScreen::update(const Input& in, float dt) {
         if (!itemRect(i).contains(in.x, in.y)) continue;
         if (i == cursor_) return confirm(); // second touch: confirms
         cursor_ = i;
+        assets_.play("cursor");
         return;
     }
 }
@@ -302,23 +329,8 @@ void BattleScreen::drawTop(C3D_RenderTarget* target, float eye) const {
 
 void BattleScreen::drawScene(float eye) const {
     drawCounter(assets_, view_.pose, poseTime_, view_.poseLoops, eye, time_);
-
-    const int count = static_cast<int>(view_.glasses.size());
-    const float step = std::min(70.f, 380.f / std::max(1, count));
-    const float w = std::min(36.f, step - 2);
-    for (int i = 0; i < count; ++i) {
-        const GlassView& g = view_.glasses[i];
-        const float cx = 200 + step * (i - (count - 1) / 2.f);
-        const float y = g.takenBy == Who::Player ? 162 : g.takenBy == Who::Bartender ? 143 : 152;
-        drawImageFit(g.drink < 0 ? assets_.image("glass_hidden") : assets_.drink(g.drink),
-                  {cx - w / 2, y, w, w * 4 / 3});
-        if (g.takenBy != Who::Nobody)
-            drawText(g.takenBy == Who::Player ? tr(Str::You) : "Femme", cx, y - 14, 0.45f, kGold, C2D_AlignCenter);
-    }
-
-    if (view_.cardMovie >= 0)
-        drawFrame(*assets_.animation(cardMovie(content_.cards[view_.cardMovie])), movieTime_, false,
-                  {0 - eye, 0, 400, 240});
+    drawGlasses(assets_, view_.glasses);
+    if (!view_.movie.empty()) drawFrame(*assets_.animation(view_.movie), movieTime_, false, {0 - eye, 0, 400, 240});
 }
 
 std::string BattleScreen::cardText(const Card& c) const {

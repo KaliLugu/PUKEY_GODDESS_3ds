@@ -40,6 +40,10 @@ private:
     void use(int target);
     void askFam();
     void perform(Do action);
+    void serve();
+    void takeGlass(int index);
+    void chat();
+    void updateGlasses(const Input& in);
     void next();
     void setPose(const std::string& pose, bool loops);
     bool talking() const { return !lines_.empty() || !choices_.empty(); }
@@ -48,6 +52,7 @@ private:
     void drawMap() const;
     void drawCards() const;
     void drawOwned(float eye) const;
+    void drawGlassChoice() const;
 
     const Assets& assets_;
     Progress& progress_;
@@ -58,6 +63,9 @@ private:
     std::vector<Target> targets_;
     std::deque<Line> lines_;
     std::vector<Choice> choices_;
+    std::vector<GlassView> glasses_; // the shared drink, on the counter; empty: none
+    int served_ = -1;         // the drink in all three glasses, -1: none
+    bool toasting_ = false;   // glass chosen: the toast, then Femme drinks, before the chat
     Do after_ = Do::Nothing;  // once the last line has been read
     int current_ = -1;        // spot of the current conversation
     int cursor_ = 0;
