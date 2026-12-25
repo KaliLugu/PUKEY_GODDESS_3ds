@@ -64,11 +64,14 @@ class IoStore:
                 file = following
         return out
 
-    def read(self, path):
+    def read(self, path, limit=None):
+        """The bytes of a file; with limit, only its first bytes."""
         d, size = self.toc, self.block_size
         at = self.offsets + 10 * self.files[path]
         offset = int.from_bytes(d[at:at + 5], 'big')
         length = int.from_bytes(d[at + 5:at + 10], 'big')
+        if limit is not None:
+            length = min(length, limit)
         parts, packed = [], []
         for i in range(offset // size, (offset + length + size - 1) // size):
             e = d[self.blocks + 12 * i:self.blocks + 12 * i + 12]

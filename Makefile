@@ -20,6 +20,12 @@
 # make convert         converts its assets to build/game-assets/
 # make azahar-game     installs them on Azahar's SD card
 # make sd-game         prepares build/sd/ with them
+# make movies          lists its videos and their length (MOVIES="T_FAM_ T_PLAYER_" keeps those whose name contains one)
+# make movie-sheets    the same, plus 8 frames of each in build/movies/<video>.png, to see what they show
+#                      (FULL=1: whole frames, not only the square around Fam, in <video>_full.png)
+# make sounds          lists its sounds, their format and length (SOUNDS="BGM SE_" keeps those whose name or folder contains one)
+# make sound-files     the same, plus each one in build/sounds/<sound>.wav, to listen to them
+# make files           lists its files whose path contains one of FILES (FILES="PUKE BGM"), and its archives
 # If the game is elsewhere: make convert GAME=/path/to/the/game, or once and for all in local.mk (ignored by git):
 #   GAME := /path/to/the/game
 # With your own background image: make -B convert BACKGROUND=/path/screenshot.png
@@ -42,7 +48,7 @@ CORE     := $(wildcard src/core/*.cpp)
 CORE_OBJ := $(CORE:%.cpp=$(BUILD)/%.o)
 TOOLS    := $(patsubst tools/%.cpp,$(BUILD)/%,$(wildcard tools/*.cpp))
 
-.PHONY: convert azahar-game sd-game
+.PHONY: convert azahar-game sd-game movies movie-sheets sounds sound-files files
 .PHONY: all play test simulate debug 3ds assets sd azahar azahar-assets clean
 .SECONDARY:
 
@@ -235,6 +241,21 @@ sd-game: $(APP) convert
 	mkdir -p $(SD)
 	cp $(APP) $(SD)/pukey-3ds.3dsx
 	cp -r $(BUILD)/game-assets $(SD)/assets
+
+movies:
+	python3 converter/movies.py "$(GAME)" $(MOVIES)
+
+movie-sheets:
+	python3 converter/movies.py --sheets $(BUILD)/movies $(if $(FULL),--full) "$(GAME)" $(MOVIES)
+
+sounds: $(DECODE)
+	python3 converter/sounds.py "$(GAME)" $(DECODE) $(SOUNDS)
+
+sound-files: $(DECODE)
+	python3 converter/sounds.py --wav $(BUILD)/sounds "$(GAME)" $(DECODE) $(SOUNDS)
+
+files:
+	python3 converter/files.py "$(GAME)" $(FILES)
 
 # ---------------------------------------------------------------- site
 
