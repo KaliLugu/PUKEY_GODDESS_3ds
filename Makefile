@@ -153,7 +153,8 @@ CIA        := $(APP:.3dsx=.cia)
 CIA_TOOLS  := $(BUILD)/cia-tools
 MAKEROM    ?= $(CIA_TOOLS)/Project_CTR/makerom/bin/makerom
 BANNERTOOL ?= $(CIA_TOOLS)/bannertool/build/bannertool
-version     = $(word $(1),$(subst ., ,$(VERSION)))
+# Number $(1) of the version, without its pre-release part (0.5.0-beta.1: 0, 5, 0), for the .cia
+version     = $(word $(1),$(subst ., ,$(firstword $(subst -, ,$(VERSION)))))
 
 # $(call fetch,folder,address,commit)
 fetch = rm -rf $(1) && git init -q $(1) && git -C $(1) fetch -q --depth 1 $(2) $(3) && \

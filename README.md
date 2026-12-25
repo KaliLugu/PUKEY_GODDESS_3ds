@@ -36,7 +36,7 @@ The other commands are listed at the top of the `Makefile`. Needed: devkitPro (d
 
 Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`, `docs: ...`), checked by CI, and pull requests are squash merged. On `master`, release-please keeps a release pull request up to date: it raises `version.txt` and writes `CHANGELOG.md`. Merging it creates the `vX.Y.Z` tag and the GitHub release, with the `.3dsx` and the `.cia` attached.
 
-Before 1.0, `feat` raises the middle number and `fix` the last one.
+Before 1.0, `feat` raises the middle number and `fix` the last one. The releases are betas for now (`0.5.0-beta.1`, `0.5.0-beta.2`...), marked as pre-releases on GitHub.
 
 ## Folders
 
