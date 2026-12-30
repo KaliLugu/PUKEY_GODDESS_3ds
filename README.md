@@ -1,4 +1,14 @@
+<div align="center">
+
+<img src="icon/icon.png" width="112" alt="">
+
 # Pukey 3DS
+
+![Downloads](https://img.shields.io/github/downloads/KaliLugu/PUKEY_GODDESS_3ds/total?label=downloads)
+![Latest release](https://img.shields.io/github/v/release/KaliLugu/PUKEY_GODDESS_3ds)
+
+</div>
+
 
 Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Spanish. Fan project, not affiliated with the game's studio.
 
