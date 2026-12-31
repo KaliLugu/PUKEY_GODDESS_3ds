@@ -4,18 +4,20 @@ A page where each player gives the files of **their own** copy of the game and g
 
 ## Putting it online
 
-1. `make site` makes `build/site/` (about 46 MB). `make serve-site`, or `site/serve.sh`, opens it on http://localhost:8000.
-2. Upload the **contents** of `build/site/` to a static site host, such as GitHub Pages or Netlify. Cloudflare Pages does not work as is: `ffmpeg-core.wasm` is 32 MB, above its limit of 25 MB per file.
+The site is at https://kalilugu.github.io/PUKEY_GODDESS_3ds/ and is published by the `Site` workflow (`.github/workflows/site.yml`).
 
-Opening `index.html` with a double-click does not work: browsers require an `http(s)://` address.
+- Once: on GitHub, Settings > Pages > Source: **GitHub Actions**.
+- It runs by itself on every push to `master` that touches `site/`, `converter/`, `tools/`, `src/core/manifest.*` or the `Makefile`. To publish without a change: Actions > Site > Run workflow.
+
+To try it on this PC: `make site` makes `build/site/` (about 46 MB), then `make serve-site` or `site/serve.sh` opens it on http://localhost:8000. Opening `index.html` with a double-click does not work: browsers require an `http(s)://` address. Tools needed: `docker` (Emscripten compiler), `npm`, and `rustup +nightly target add wasm32-unknown-unknown`.
+
+Another static host works too (upload the **contents** of `build/site/`), but not Cloudflare Pages: `ffmpeg-core.wasm` is 32 MB, above its limit of 25 MB per file.
 
 Never put `build/game-assets/`, `build/sd/` or a zip made by the page online: they contain assets from the game.
 
 ## Updating
 
-Run `make site` again after any change to the converter or its tools, then upload the folder again. If the asset format changes (`kManifestVersion` in `src/core/manifest.hpp`), update the site and publish the release at the same time.
-
-Tools needed: `docker` (Emscripten compiler), `npm`, and `rustup +nightly target add wasm32-unknown-unknown`.
+Change the converter or the site and push to `master`: the workflow publishes it. If the asset format changes (`kManifestVersion` in `src/core/manifest.hpp`), merge it and publish the release at the same time.
 
 ## Layout
 

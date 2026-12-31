@@ -19,7 +19,7 @@ Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Sp
 1. Get the port from the GitHub releases:
    - `pukey-3ds.3dsx`, for the Homebrew Launcher: copy it to `3ds/pukey-3ds/` on the SD card;
    - or `pukey-3ds.cia`, for the HOME Menu: install it with a tool such as FBI, on a console with custom firmware.
-2. Make the `assets` folder from your copy of the game, with the conversion site or with `make convert GAME=/path/to/the/game` (result in `build/game-assets/`).
+2. Make the `assets` folder from your copy of the game, with the [conversion site](https://kalilugu.github.io/PUKEY_GODDESS_3ds/) (in your browser, nothing is uploaded) or with `make convert GAME=/path/to/the/game` (result in `build/game-assets/`).
 3. Put it on the SD card, as `3ds/pukey-3ds/assets/`.
 4. Start **Pukey 3DS**.
 
