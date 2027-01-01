@@ -1,18 +1,19 @@
 <div align="center">
 
-<img src="icon/icon.png" width="112" alt="">
+<h1><img src="cia/banner.svg" width="512" alt="Pukey 3DS"></h1>
 
-# Pukey 3DS
-
-![Downloads](https://img.shields.io/github/downloads/KaliLugu/PUKEY_GODDESS_3ds/total?label=downloads)
-![Latest release](https://img.shields.io/github/v/release/KaliLugu/PUKEY_GODDESS_3ds)
+[![Latest release](https://img.shields.io/github/v/release/KaliLugu/PUKEY_GODDESS_3ds?include_prereleases&label=release)](https://github.com/KaliLugu/PUKEY_GODDESS_3ds/releases)
+[![Downloads](https://img.shields.io/github/downloads/KaliLugu/PUKEY_GODDESS_3ds/total?label=downloads)](https://github.com/KaliLugu/PUKEY_GODDESS_3ds/releases)
+[![CI](https://github.com/KaliLugu/PUKEY_GODDESS_3ds/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/KaliLugu/PUKEY_GODDESS_3ds/actions/workflows/ci.yml)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue)](LICENSE)
+![Console: New 3DS](https://img.shields.io/badge/console-New%203DS-d93a80)
 
 </div>
 
-
 Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Spanish. Fan project, not affiliated with the game's studio.
 
-**No game asset is provided**, except the icon: each player converts their own copy of the game.
+> [!IMPORTANT]
+> **You need your own copy of the game.** No game asset is provided, except the icon: each player converts their own copy.
 
 ## Play
 
@@ -25,7 +26,8 @@ Unofficial New 3DS port of *PUKEY GODDESS SHOT TRICK*, in English, French and Sp
 
 Both versions share the same assets and the same save.
 
-For sound, the console needs its DSP firmware, `sdmc:/3ds/dspfirm.cdc`. If the title screen says there is no sound, dump it from the Rosalina menu: Miscellaneous options, Dump DSP firmware.
+> [!WARNING]
+> **Sound does not work yet.** The game currently plays without music or sound effects, even with the DSP firmware installed.
 
 The game follows the console's language, and uses English for any language it does not have.
 
